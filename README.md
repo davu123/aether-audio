@@ -1,54 +1,173 @@
 # Aether Audio
 
-Marketplace MVP de produtos digitais para producao musical, construido com Next.js, TypeScript, Tailwind, Prisma e PostgreSQL.
+**Aether Audio** é um marketplace digital para produtos de produção musical, desenvolvido para conectar produtores, beatmakers, sound designers e artistas a compradores interessados em sample packs, drum kits, loops, presets, arquivos MIDI, efeitos sonoros e outros recursos digitais.
+
+A plataforma permite que vendedores publiquem seus próprios produtos, enquanto compradores podem navegar pelo catálogo, ouvir demonstrações em áudio, favoritar produtos, adicionar itens ao carrinho, finalizar compras em modo demonstração e acessar os arquivos adquiridos em uma biblioteca pessoal com download protegido.
+
+---
+
+## Visão geral
+
+O projeto foi criado com foco em uma experiência moderna, visual premium e funcionalidade real de marketplace. A proposta é oferecer um ambiente especializado para comercialização de recursos digitais voltados à produção musical, com suporte a múltiplos vendedores, sistema de aprovação de produtos e painel de gestão.
+
+---
 
 ## Funcionalidades
 
-- Home com hero, busca, categorias, destaques, vendedores e produtos em alta.
-- Catalogo `/discover` com busca, paginacao e filtros por categoria, genero, BPM, tonalidade, DAW, licenca e preco.
-- Produto com capa, vendedor, preco, descricoes, tags, especificacoes, licenca, avaliacoes e player de audio.
-- Cadastro, login, logout, perfis de comprador, vendedor e administrador, favoritos e rotas protegidas.
-- Carrinho para visitante em armazenamento local e carrinho persistido para usuario autenticado.
-- Checkout demo idempotente com pedido pago automaticamente.
-- Biblioteca do comprador com filtros, historico de pedidos e download protegido.
-- Dashboard do vendedor com vendas, receita, pedidos recentes, produtos publicados, mais vendidos, avaliacoes, saldo, grafico e solicitacao de saque.
-- Painel admin para aprovar, rejeitar com justificativa, arquivar produtos, criar, editar e excluir categorias vazias, bloquear usuarios, consultar pedidos, ver indicadores e auditoria.
+### Área pública
 
-## Stack
+* Página inicial com produtos em destaque.
+* Catálogo de produtos.
+* Busca e filtros por categoria, gênero, BPM, tonalidade, DAW, licença e preço.
+* Página detalhada de produto.
+* Player de demonstração em áudio.
+* Página pública de vendedor.
+* Produtos relacionados.
+* Avaliações de produtos.
 
-- Next.js App Router
-- TypeScript
-- Tailwind CSS
-- PostgreSQL
-- Prisma
-- Autenticacao por cookie HTTP-only assinado
-- Vitest para regras de dominio
+### Conta do comprador
 
-## Instalar e configurar
+* Cadastro e login.
+* Favoritos.
+* Carrinho de compras.
+* Checkout em modo demonstração.
+* Histórico de pedidos.
+* Biblioteca de produtos adquiridos.
+* Download protegido para produtos comprados.
+* Avaliação de produtos adquiridos.
 
-1. Instale dependencias:
+### Área do vendedor
+
+* Perfil público de vendedor.
+* Dashboard com indicadores.
+* Cadastro de produtos.
+* Edição de produtos próprios.
+* Upload de capa, áudio de demonstração e arquivo do produto.
+* Controle de status do produto.
+* Consulta de pedidos.
+* Visualização de receita e vendas.
+* Solicitação de saque registrada no sistema.
+
+### Área administrativa
+
+* Aprovação e rejeição de produtos.
+* Gerenciamento de usuários.
+* Gerenciamento de categorias.
+* Consulta de pedidos.
+* Visualização de indicadores.
+* Registro de ações administrativas.
+
+---
+
+## Fluxo principal do MVP
+
+1. O vendedor cria ou edita um produto.
+2. O produto é enviado para análise.
+3. O administrador aprova o produto.
+4. O comprador encontra o produto no catálogo.
+5. O comprador ouve a demonstração em áudio.
+6. O comprador adiciona o produto ao carrinho.
+7. O checkout é concluído em modo demonstração.
+8. O pedido é marcado como pago.
+9. O produto aparece na biblioteca do comprador.
+10. O download é liberado de forma protegida.
+
+---
+
+## Tecnologias utilizadas
+
+* **Next.js**
+* **React**
+* **TypeScript**
+* **Tailwind CSS**
+* **Prisma ORM**
+* **PostgreSQL**
+* **Auth.js / autenticação segura**
+* **Zod**
+* **Docker Compose**
+* **Lucide React**
+
+---
+
+## Estrutura geral
 
 ```bash
-npm install
+src/
+├── app/
+│   ├── page.tsx
+│   ├── discover/
+│   ├── products/
+│   ├── cart/
+│   ├── checkout/
+│   ├── library/
+│   ├── seller/
+│   └── admin/
+├── components/
+├── lib/
+├── actions/
+├── styles/
+└── types/
+
+prisma/
+├── schema.prisma
+└── seed.ts
 ```
 
-2. Copie `.env.example` para `.env`:
+---
 
-```bash
-copy .env.example .env
-```
+## Pré-requisitos
 
-No macOS/Linux, use `cp .env.example .env`.
+Antes de iniciar, tenha instalado:
 
-3. Confira se o `.env` tem a mesma URL do PostgreSQL local definido em `docker-compose.yml`:
+* Node.js
+* npm
+* PostgreSQL ou Docker
+* Git
+
+---
+
+## Configuração do ambiente
+
+Crie um arquivo `.env` na raiz do projeto com base no `.env.example`.
+
+Exemplo:
 
 ```env
 DATABASE_URL="postgresql://aether:aether@localhost:5432/aether_audio?schema=public"
+
+AUTH_SECRET="aether-audio-local-development-secret-32-chars"
+
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
 ```
 
-O arquivo `.env` e privado e ja esta no `.gitignore`; mantenha apenas `.env.example` versionado.
+---
 
-4. Suba o PostgreSQL local:
+## Banco de dados com Docker
+
+Caso utilize Docker, o projeto pode ser executado com PostgreSQL local.
+
+Exemplo de `docker-compose.yml`:
+
+```yaml
+services:
+  postgres:
+    image: postgres:16
+    container_name: aether_audio_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: aether
+      POSTGRES_PASSWORD: aether
+      POSTGRES_DB: aether_audio
+    ports:
+      - "5432:5432"
+    volumes:
+      - aether_audio_data:/var/lib/postgresql/data
+
+volumes:
+  aether_audio_data:
+```
+
+Suba o banco:
 
 ```bash
 docker compose up -d
