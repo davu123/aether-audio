@@ -1,0 +1,282 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  BUYER
+  SELLER
+  ADMIN
+}
+
+enum ProductStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  REJECTED
+  ARCHIVED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  DEMO
+}
+
+enum PayoutStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PAID
+}
+
+enum AdminAction {
+  PRODUCT_APPROVED
+  PRODUCT_REJECTED
+  PRODUCT_ARCHIVED
+  CATEGORY_CREATED
+  CATEGORY_UPDATED
+  CATEGORY_DELETED
+  USER_BLOCKED
+  USER_UNBLOCKED
+}
+
+model User {
+  id             String          @id @default(cuid())
+  name           String
+  email          String          @unique
+  passwordHash   String
+  role           Role            @default(BUYER)
+  isBlocked      Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  sellerProfile  SellerProfile?
+  products       Product[]       @relation("ProductSeller")
+  favorites      Favorite[]
+  reviews        Review[]
+  carts          Cart[]
+  orders         Order[]
+  downloads      Download[]
+  payoutRequests PayoutRequest[]
+  auditLogs      AdminAuditLog[] @relation("AdminAuditActor")
+}
+
+model SellerProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  slug      String   @unique
+  brandName String
+  bio       String
+  avatarUrl String?
+  website   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
+}
+
+model Product {
+  id              String          @id @default(cuid())
+  title           String
+  slug            String          @unique
+  shortDescription String
+  description     String
+  genre           String
+  bpm             Int?
+  key             String?
+  daw             String?
+  format          String
+  priceCents      Int
+  license         String
+  tags            String[]
+  coverUrl        String
+  demoAudioUrl    String
+  privateFileKey  String
+  status          ProductStatus   @default(DRAFT)
+  rejectionReason String?
+  sellerId        String
+  categoryId      String
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  publishedAt     DateTime?
+  seller          User            @relation("ProductSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  category        Category        @relation(fields: [categoryId], references: [id])
+  media           ProductMedia[]
+  favorites       Favorite[]
+  reviews         Review[]
+  cartItems       CartItem[]
+  orderItems      OrderItem[]
+  downloads       Download[]
+
+  @@index([status, categoryId])
+  @@index([sellerId])
+  @@index([genre])
+}
+
+model ProductMedia {
+  id        String   @id @default(cuid())
+  productId String
+  type      String
+  url       String
+  isPrivate Boolean  @default(false)
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  rating    Int
+  comment   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+}
+
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+
+  @@unique([userId])
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  productId String
+  createdAt DateTime @default(now())
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, productId])
+}
+
+model Order {
+  id             String      @id @default(cuid())
+  userId         String
+  status         OrderStatus @default(PENDING)
+  totalCents     Int
+  idempotencyKey String      @unique
+  paidAt         DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items          OrderItem[]
+  payments       Payment[]
+  downloads      Download[]
+
+  @@index([userId, status])
+}
+
+model OrderItem {
+  id                   String   @id @default(cuid())
+  orderId              String
+  productId            String
+  sellerId             String
+  titleSnapshot        String
+  priceCentsSnapshot   Int
+  licenseSnapshot      String
+  productSlugSnapshot  String
+  coverUrlSnapshot     String
+  createdAt            DateTime @default(now())
+  order                Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product              Product  @relation(fields: [productId], references: [id])
+
+  @@index([sellerId])
+  @@index([productId])
+}
+
+model Payment {
+  id             String          @id @default(cuid())
+  orderId        String
+  provider       PaymentProvider @default(DEMO)
+  status         PaymentStatus   @default(PENDING)
+  amountCents    Int
+  idempotencyKey String          @unique
+  metadata       Json?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Download {
+  id        String   @id @default(cuid())
+  userId    String
+  orderId   String
+  productId String
+  createdAt DateTime @default(now())
+  ipAddress String?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id])
+
+  @@index([userId, productId])
+}
+
+model PayoutRequest {
+  id          String       @id @default(cuid())
+  sellerId    String
+  amountCents Int
+  status      PayoutStatus @default(REQUESTED)
+  note        String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  seller      User         @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+}
+
+model AdminAuditLog {
+  id        String      @id @default(cuid())
+  actorId   String
+  action    AdminAction
+  targetId  String
+  metadata  Json?
+  createdAt DateTime    @default(now())
+  actor     User        @relation("AdminAuditActor", fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([actorId, action])
+}
